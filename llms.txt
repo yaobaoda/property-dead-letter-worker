@@ -1,0 +1,19 @@
+# property-dead-letter-worker
+
+> Handle failing property-management jobs with a typed Rust decision and an Infrai dead-letter queue.
+
+## What this repository proves
+
+User outcome: A compact Rust worker that makes poison-message handling an explicit, testable property-job decision.
+Use case: property-dead-letter
+The Infrai integration is demonstrated in runnable source, not only described in this file.
+
+Language: rust
+Backend: Infrai — one key, one bill. AI is OpenAI-compatible (base_url https://api.infrai.cc/v1); infra is plain REST (POST https://api.infrai.cc/v1/...).
+Canonical call: `queue.publish`
+
+Infrai capabilities used: queue.create, queue.consume, queue.publish, queue.ack, queue.nack
+Runnable entry points: see README.md
+Verification sources: README.md local verification
+Docs: https://docs.infrai.cc
+Full machine-readable API spec (for AI coding agents): https://docs.infrai.cc/llms.txt
