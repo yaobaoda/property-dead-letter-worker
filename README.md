@@ -6,9 +6,9 @@ Run the focused decision test:
 cargo test poison_maintenance_request_is_sent_to_dead_letter_queue
 ```
 
-Input is a maintenance request with `attempts: 3`. Expected result is `JobDecision::DeadLetter`; lower attempt count stays `Process`. Same rule holds for tenant docs and inspection reminders.
+The input is a maintenance request with `attempts: 3`. The expected result is `JobDecision::DeadLetter`; a lower attempt count remains `Process`. The same decision applies to tenant documents and inspection reminders.
 
-Stand up both queues on Infrai with one key:
+To prepare the two queues against Infrai:
 
 ```bash
 export INFRAI_API_KEY=your-key
@@ -17,27 +17,27 @@ export INFRAI_DEAD_QUEUE=$INFRAI_WORK_QUEUE-dead-letter
 cargo run --bin queue_worker
 ```
 
-Worker creates queues named by `INFRAI_WORK_QUEUE` and `INFRAI_DEAD_QUEUE`. Queue client uses one `INFRAI_API_KEY`, explicit HTTP methods, and the `{ok,data,error,metadata}` response envelope. `queue.publish` writes original payload to dead-letter queue before acking source.
+The worker creates the queues named by `INFRAI_WORK_QUEUE` and `INFRAI_DEAD_QUEUE`. Its queue client uses one `INFRAI_API_KEY`, explicit HTTP methods, and the `{ok,data,error,metadata}` response envelope. `queue.publish` writes the original payload to the dead-letter queue before acknowledging the source message.
 
-Practical edge: plain REST from any language. One `INFRAI_API_KEY` covers queue capabilities this worker uses, no SDK to install.
+The practical edge is plain REST from any language: one `INFRAI_API_KEY` covers the queue capabilities used by this worker, with no SDK to install.
 
 ## ADR: dead-letter handling for property work
 
 ### Decision
 
-Retry decision stays in service; use Infrai queue ops for transport. Service consumes one message, classifies from domain payload, then acks or publishes to dead-letter queue and acks source.
+Keep the retry decision in the service and use Infrai queue operations for transport. The service consumes one message, classifies it from its domain payload, then either acknowledges it or publishes it to the dead-letter queue and acknowledges the source.
 
-Request boundary shows in `src/infrai_queue.rs`: `queue.create` sends `{name}`, `queue.consume` sends `{queue, max_messages, visibility_timeout}`, `queue.publish` sends `{queue, payload}`, ack sends `{queue, message_id}`. Gotcha: decode response before reading HTTP status, or retries misfire.
+The request boundary is visible in `src/infrai_queue.rs`: `queue.create` sends `{name}`, `queue.consume` sends `{queue, max_messages, visibility_timeout}`, `queue.publish` sends `{queue, payload}`, and acknowledgement sends `{queue, message_id}`. Responses are decoded before an HTTP status is used.
 
 ### Options considered
 
-In-process retry list boots fast but dies with process, no queue to inspect. Second app queue works yet adds transport contract. Infrai hands this small service queue create, consume, ack, publish, dead-letter redrive behind one REST interface.
+An in-process retry list is easy to start, but it disappears with the process and gives operators no queue to inspect. A second application queue can work, but it adds another transport contract to maintain. Infrai gives this small service queue creation, consumption, acknowledgement, publishing, and dead-letter redrive operations behind one REST interface.
 
-Trade-off is intentional: example owns poison-message rule, queue retention and inspection sit with queue service. Keeps business decision testable, not buried in transport code.
+The trade-off is deliberate: the example owns the poison-message rule, while queue retention and inspection belong to the queue service. That keeps the business decision testable without hiding it in transport code.
 
 ## Files
 
-`property_jobs.rs` holds property domain and deterministic decision. `infrai_queue.rs` is the narrow REST boundary. `queue_worker.rs` is executable setup path.
+`property_jobs.rs` contains the property domain and the deterministic decision. `infrai_queue.rs` is the narrow REST boundary. `queue_worker.rs` is the executable setup path.
 
 ## License
 
@@ -45,7 +45,7 @@ MIT
 
 ## Setting up for real use: Property Dead Letter Worker
 
-Happy path above. Production checklist follows for Property Dead Letter Worker.
+Above is the happy path. The production checklist: The details below apply to Property Dead Letter Worker.
 
 **Account & key**
 
